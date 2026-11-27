@@ -5,24 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Условия использования — DerekSci</title>
 <link rel="icon" type="image/svg+xml" href="./nis-mark.svg">
-<style>
-  :root{color-scheme:light; --bg:#f3f9fd; --surface:#fff; --border:#d2e4f0; --ink:#18364e; --ink-muted:#60798d; --link:#1677b8; --navy:#123b5a;}
-  *{box-sizing:border-box;}
-  body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.65 Arial,"Segoe UI",sans-serif;}
-  header{padding:16px; background:#fff; border-bottom:1px solid #e3e6e8;}
-  header a{color:var(--navy); font-weight:700; font-size:20px; text-decoration:none;}
-  header a em{font-style:normal; color:#72ad2f;}
-  main{max-width:760px; margin:24px auto 64px; padding:28px clamp(16px,4vw,40px); background:var(--surface); border:1px solid var(--border);}
-  h1{margin:0 0 4px; color:var(--navy); font-size:26px; line-height:1.25;}
-  h2{margin:26px 0 6px; color:var(--navy); font-size:17px;}
-  .meta{color:var(--ink-muted); font-size:13px; margin:0 0 18px;}
-  a{color:var(--link);}
-  ul{padding-left:20px;}
-  .lang{display:flex; gap:6px; margin-bottom:16px;}
-  .lang button{border:1px solid var(--border); background:#fff; color:var(--navy); padding:4px 10px; font:700 12px Arial,sans-serif; cursor:pointer;}
-  .lang button[aria-pressed="true"]{background:#2e96d1; border-color:#2e96d1; color:#fff;}
-  [hidden]{display:none!important;}
-</style>
+<link rel="stylesheet" href="./css/legal.css">
 </head>
 <body>
 <header><a href="./">Derek<em>Sci</em></a></header>
@@ -99,22 +82,6 @@
     <p>We may update these terms; the revision date appears at the top of this page. Questions can be sent to <a href="mailto:dereksci-support@cpm.kz">dereksci-support@cpm.kz</a>. Our handling of data is described in the <a href="privacy.html">Privacy Policy</a>.</p>
   </article>
 </main>
-<script>
-  (function () {
-    let lang = 'kk';
-    try { const saved = localStorage.getItem('dereksci-language'); lang = ['kk', 'ru', 'en'].includes(saved) ? saved : 'kk'; } catch (e) { /* по умолчанию казахский */ }
-    function show(l) {
-      document.documentElement.lang = l;
-      document.querySelectorAll('[data-text]').forEach(a => { a.hidden = a.dataset.text !== l; });
-      document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
-      document.title = document.querySelector(`[data-text="${l}"] h1`).textContent + ' — DerekSci';
-    }
-    document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
-      try { localStorage.setItem('dereksci-language', b.dataset.lang); } catch (e) { /* без сохранения */ }
-      show(b.dataset.lang);
-    }));
-    show(lang);
-  })();
-</script>
+<script src="./js/legal.js"></script>
 </body>
 </html>

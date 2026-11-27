@@ -1,0 +1,15 @@
+{
+  "name": "dereksci-web",
+  "private": true,
+  "scripts": {
+    "build": "npm run build:app && npm run build:landing && npm run build:legal",
+    "build:app": "tailwindcss -i web/css/src/app.css -o web/css/app.css --minify",
+    "build:landing": "tailwindcss -i web/css/src/landing.css -o web/css/landing.css --minify",
+    "build:legal": "tailwindcss -i web/css/src/legal.css -o web/css/legal.css --minify",
+    "watch": "tailwindcss -i web/css/src/app.css -o web/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

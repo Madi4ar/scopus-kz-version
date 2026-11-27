@@ -1,0 +1,86 @@
+/* Исходник стилей privacy.html / terms.html. Сборка: npm run build → web/css/legal.css */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-link: var(--link);
+  --color-navy: var(--navy);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --bg: #f3f9fd;
+    --surface: #fff;
+    --border: #d2e4f0;
+    --ink: #18364e;
+    --ink-muted: #60798d;
+    --link: #1677b8;
+    --navy: #123b5a;
+  }
+}
+
+@layer base {
+  * {
+    @apply box-border;
+  }
+  body {
+    @apply m-0 bg-bg text-ink;
+    font:
+      15px/1.65 Arial,
+      "Segoe UI",
+      sans-serif;
+  }
+  header {
+    @apply p-4 bg-white border-b border-b-[#e3e6e8];
+  }
+  header a {
+    @apply text-navy font-bold text-[20px] no-underline;
+  }
+  header a em {
+    @apply not-italic text-[#72ad2f];
+  }
+  main {
+    @apply max-w-[760px] mt-6 mx-auto mb-16 py-7 px-[clamp(16px,4vw,40px)] bg-surface border border-border;
+  }
+  h1 {
+    @apply mt-0 mx-0 mb-1 text-navy text-[26px] leading-[1.25];
+  }
+  h2 {
+    @apply mt-6.5 mx-0 mb-1.5 text-navy text-[17px];
+  }
+  a {
+    @apply text-link;
+  }
+  ul {
+    @apply pl-5;
+  }
+  [hidden] {
+    @apply hidden!;
+  }
+}
+
+@layer components {
+  .meta {
+    @apply text-ink-muted text-[13px] mt-0 mx-0 mb-4.5;
+  }
+  .lang {
+    @apply flex gap-1.5 mb-4;
+  }
+  .lang button {
+    @apply border border-border bg-white text-navy py-1 px-2.5;
+    font:
+      700 12px Arial,
+      sans-serif;
+    @apply cursor-pointer;
+  }
+  .lang button[aria-pressed="true"] {
+    @apply bg-[#2e96d1] border-[#2e96d1] text-white;
+  }
+}

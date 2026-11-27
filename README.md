@@ -80,6 +80,20 @@ select cron.alter_job((select jobid from cron.job where jobname='harvest-journal
 через `sb_publishable_...` ключ (публичный, безопасен в клиентском коде) — без своего API.
 Исходник: см. артефакт «Реестр журналов РК».
 
+```
+web/
+  index.html, landing.html, privacy.html, terms.html — разметка
+  js/app.js        — логика поиска (index.html)
+  js/landing.js    — лендинг
+  js/legal.js      — переключатель языка на privacy/terms
+  css/src/*.css    — исходники стилей на Tailwind CSS v4 (@theme + @apply)
+  css/*.css        — собранные стили (генерируются, руками не править)
+```
+
+Стили собираются Tailwind CLI: `npm install`, затем `npm run build` (или `npm run watch`
+при правке `css/src/app.css`). Vercel запускает `npm run build` сам при деплое; собранные
+файлы также лежат в git, чтобы страницы открывались без сборки.
+
 ## Текущий статус пилота (на 2026-10-07)
 
 | Журнал | OAI-PMH endpoint | Статей собрано |
