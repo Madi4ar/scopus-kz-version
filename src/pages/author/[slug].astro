@@ -1,0 +1,131 @@
+---
+import Page from '../../layouts/Page.astro';
+import { getAuthor } from '../../lib/data';
+import { authorPath, slugToKey } from '../../lib/authorKey';
+import { plural, initials, hIndex, year, articleHref, clip } from '../../lib/format';
+
+const key = slugToKey(Astro.params.slug ?? '');
+const p = key ? await getAuthor(key) : null;
+if (!p) return new Response('Автор не найден', { status: 404 });
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+
+const thisY = new Date().getFullYear(), sinceY = thisY - 5;
+const all = p.articles.map(a => a.cited_by_count);
+const since = p.articles.map(a => (a.citing_years || []).filter(y => y >= sinceY).length);
+const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+const pubYears = p.articles.map(a => Number(year(a.publication_date))).filter(Boolean);
+const minY = Math.min(...pubYears), maxY = Math.max(...pubYears);
+const span = pubYears.length ? (minY === maxY ? `${minY}` : `${minY}–${maxY}`) : '';
+const otherVariants = p.variants.filter(v => v !== p.name);
+const count = `${p.articles.length} ${plural(p.articles.length, 'публикация', 'публикации', 'публикаций')}`;
+
+// Соавторы и авторы статей ведут на свои страницы; одно имя латиницей и кириллицей — один ключ.
+function authorLinks(authors: string | null) {
+  const seen = new Set<string>();
+  return (authors || '').split(';').map(n => n.trim()).filter(Boolean).flatMap(n => {
+    const href = authorPath(n);
+    if (href && seen.has(href)) return [];
+    if (href) seen.add(href);
+    return [{ name: n, href }];
+  });
+}
+
+const title = `${p.name} — публикации и цитирования | DerekSci`;
+const description = clip(
+  `${p.name}: ${count}${span ? ` (${span})` : ''} в научных журналах Казахстана` +
+    (p.journals.length ? `: ${p.journals.slice(0, 3).map(j => j.name).join(', ')}` : '') +
+    `. Цитирования, h-индекс, соавторы.`,
+);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  mainEntity: {
+    '@type': 'Person',
+    name: p.name,
+    ...(otherVariants.length && { alternateName: otherVariants }),
+  },
+};
+---
+<Page title={title} description={description} jsonLd={jsonLd} ogType="profile">
+  <div class="author-wrap">
+    <div>
+      <div class="author-head">
+        <div class="avatar" aria-hidden="true">{initials(p.name)}</div>
+        <div>
+          <h1>{p.name}</h1>
+          <div class="author-meta">
+            {count}{span && ` · ${span}`}
+            {p.journals.length > 0 && <><br>{p.journals.slice(0, 3).map(j => j.name).join('; ')}</>}
+          </div>
+          {otherVariants.length > 0 && (
+            <div class="author-variants">Также пишется: {otherVariants.slice(0, 6).join('; ')}</div>
+          )}
+        </div>
+      </div>
+      <table class="art-table">
+        <thead><tr><th>Название</th><th class="num">Цитируется</th><th class="num">Год</th></tr></thead>
+        <tbody>
+          {p.articles.map(a => (
+            <tr>
+              <td>
+                {articleHref(a)
+                  ? <a class="art-title" href={articleHref(a)} target="_blank" rel="noopener">{a.title}</a>
+                  : <span class="art-title">{a.title}</span>}
+                <div class="art-sub">
+                  {authorLinks(a.authors).map((x, i) => (
+                    <>{i > 0 && ', '}{x.href ? <a class="author-link" href={x.href}>{x.name}</a> : x.name}</>
+                  ))}
+                </div>
+                <div class="art-sub"><a href={`/journal/${a.journal_id}`}>{a.journal_name}</a></div>
+              </td>
+              <td class="num">
+                {a.cited_by_count
+                  ? <><span class="cited">{a.cited_by_count}</span>{a.cited_by_scopus_count > 0 && <div class="art-sub">Scopus: {a.cited_by_scopus_count}</div>}</>
+                  : '—'}
+              </td>
+              <td class="num">{year(a.publication_date) ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <aside>
+      <div class="side-card">
+        <h4>Цитирования</h4>
+        <table class="metrics">
+          <thead><tr><th></th><th>Все</th><th>С {sinceY}</th></tr></thead>
+          <tbody>
+            <tr><td>Цитирования</td><td>{sum(all)}</td><td>{sum(since)}</td></tr>
+            <tr><td>h-индекс</td><td>{hIndex(all)}</td><td>{hIndex(since)}</td></tr>
+            <tr><td>i10-индекс</td><td>{all.filter(c => c >= 10).length}</td><td>{since.filter(c => c >= 10).length}</td></tr>
+          </tbody>
+        </table>
+        <div class="chart-note">По данным OpenAlex; учтены статьи с DOI.</div>
+      </div>
+      {p.coauthors.length > 0 && (
+        <div class="side-card">
+          <h4>Соавторы</h4>
+          <div class="co-list">
+            {p.coauthors.slice(0, 15).map(c => (
+              <div class="co-item">
+                {authorPath(c.name) ? <a class="author-link" href={authorPath(c.name)}>{c.name}</a> : c.name}
+                <span>{c.count} {plural(c.count, 'статья', 'статьи', 'статей')}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {p.journals.length > 0 && (
+        <div class="side-card">
+          <h4>Журналы</h4>
+          <div class="co-list">
+            {p.journals.map(j => (
+              <div class="co-item"><a class="j-link" href={`/journal/${j.id}`}>{j.name}</a><span>{j.count}</span></div>
+            ))}
+          </div>
+        </div>
+      )}
+    </aside>
+  </div>
+</Page>

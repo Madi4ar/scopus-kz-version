@@ -1,14 +1,22 @@
+---
+export const prerender = true;
+// ?url — отдельный кэшируемый файл; обычный импорт CSS не подключается, если в пути к проекту кириллица.
+import cssHref from '../styles/legal.css?url';
+const canonical = new URL('/terms', Astro.site).href;
+---
 <!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Условия использования — DerekSci</title>
-<link rel="icon" type="image/svg+xml" href="./nis-mark.svg">
-<link rel="stylesheet" href="./css/legal.css">
+<link rel="icon" type="image/svg+xml" href="/nis-mark.svg">
+<meta name="description" content="Условия использования DerekSci — каталога научных публикаций Казахстана.">
+<link rel="canonical" href={canonical}>
+<link rel="stylesheet" href={cssHref}>
 </head>
 <body>
-<header><a href="./">Derek<em>Sci</em></a></header>
+<header><a href="/">Derek<em>Sci</em></a></header>
 <main>
   <div class="lang" role="group" aria-label="Тіл / Язык / Language">
     <button type="button" data-lang="kk">KZ</button>
@@ -35,7 +43,7 @@
     <h2>Данные каталога</h2>
     <p>Сведения о статьях, авторах и журналах собираются из открытых источников и могут содержать неточности. Ссылки на статьи ведут на сайты журналов; права на тексты принадлежат их правообладателям.</p>
     <h2>Изменения и связь</h2>
-    <p>Мы можем обновлять эти условия; дата редакции указана вверху страницы. Вопросы — на <a href="mailto:dereksci-support@cpm.kz">dereksci-support@cpm.kz</a>. Как мы обращаемся с данными, описано в <a href="privacy.html">политике конфиденциальности</a>.</p>
+    <p>Мы можем обновлять эти условия; дата редакции указана вверху страницы. Вопросы — на <a href="mailto:dereksci-support@cpm.kz">dereksci-support@cpm.kz</a>. Как мы обращаемся с данными, описано в <a href="/privacy">политике конфиденциальности</a>.</p>
   </article>
 
   <article data-text="kk" lang="kk" hidden>
@@ -57,7 +65,7 @@
     <h2>Каталог деректері</h2>
     <p>Мақалалар, авторлар және журналдар туралы мәліметтер ашық дереккөздерден жиналады және дәлсіздіктер болуы мүмкін. Мақалаларға сілтемелер журналдардың сайттарына апарады; мәтіндерге құқық олардың құқық иелеріне тиесілі.</p>
     <h2>Өзгерістер және байланыс</h2>
-    <p>Біз бұл шарттарды жаңарта аламыз; редакция күні беттің жоғарғы жағында көрсетілген. Сұрақтар — <a href="mailto:dereksci-support@cpm.kz">dereksci-support@cpm.kz</a>. Деректерді қалай өңдейтініміз <a href="privacy.html">құпиялылық саясатында</a> сипатталған.</p>
+    <p>Біз бұл шарттарды жаңарта аламыз; редакция күні беттің жоғарғы жағында көрсетілген. Сұрақтар — <a href="mailto:dereksci-support@cpm.kz">dereksci-support@cpm.kz</a>. Деректерді қалай өңдейтініміз <a href="/privacy">құпиялылық саясатында</a> сипатталған.</p>
   </article>
 
   <article data-text="en" lang="en" hidden>
@@ -79,9 +87,9 @@
     <h2>Catalogue data</h2>
     <p>Article, author, and journal information is collected from open sources and may contain inaccuracies. Article links lead to journal websites; rights to the texts remain with their respective rights holders.</p>
     <h2>Changes and contact</h2>
-    <p>We may update these terms; the revision date appears at the top of this page. Questions can be sent to <a href="mailto:dereksci-support@cpm.kz">dereksci-support@cpm.kz</a>. Our handling of data is described in the <a href="privacy.html">Privacy Policy</a>.</p>
+    <p>We may update these terms; the revision date appears at the top of this page. Questions can be sent to <a href="mailto:dereksci-support@cpm.kz">dereksci-support@cpm.kz</a>. Our handling of data is described in the <a href="/privacy">Privacy Policy</a>.</p>
   </article>
 </main>
-<script src="./js/legal.js"></script>
+<script is:inline src="/js/legal.js"></script>
 </body>
 </html>

@@ -86,7 +86,7 @@
     heroForm.addEventListener('submit', function(e){
       e.preventDefault();
       var q = document.getElementById('heroSearchInput').value.trim();
-      window.location.href = q ? 'index.html?q=' + encodeURIComponent(q) : 'index.html';
+      window.location.href = q ? '/?q=' + encodeURIComponent(q) : '/';
     });
   }
 

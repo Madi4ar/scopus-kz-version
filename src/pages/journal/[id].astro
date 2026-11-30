@@ -1,0 +1,109 @@
+---
+import Page from '../../layouts/Page.astro';
+import { getJournals, getJournalArticles, JOURNAL_PAGE_SIZE } from '../../lib/data';
+import { authorPath } from '../../lib/authorKey';
+import { koksnvoLabel, year, articleHref, clip, plural } from '../../lib/format';
+
+const id = Astro.params.id ?? '';
+const j = /^[0-9a-f-]{36}$/.test(id) ? (await getJournals()).find(x => x.id === id) : null;
+if (!j) return new Response('Журнал не найден', { status: 404 });
+
+const pages = Math.max(1, Math.ceil(j.article_count / JOURNAL_PAGE_SIZE));
+const page = Number(Astro.url.searchParams.get('page') || 1);
+if (!Number.isInteger(page) || page < 1 || page > pages) return new Response('Страница не найдена', { status: 404 });
+const articles = await getJournalArticles(id, page);
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+
+const pageHref = (n: number) => (n === 1 ? `/journal/${id}` : `/journal/${id}?page=${n}`);
+const count = `${j.article_count} ${plural(j.article_count, 'статья', 'статьи', 'статей')}`;
+const title = `${j.name}${page > 1 ? ` — страница ${page}` : ''} | DerekSci`;
+const description = clip(
+  `${j.name}${j.publisher ? ` (${j.publisher})` : ''}: ${count} в каталоге DerekSci.` +
+    (j.koksnvo_list ? ` Перечень КОКСНВО: ${koksnvoLabel(j.koksnvo_list)}.` : '') +
+    (j.issn_print || j.issn_online ? ` ISSN ${[j.issn_print, j.issn_online].filter(Boolean).join(', ')}.` : ''),
+);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Periodical',
+  name: j.name,
+  ...(j.publisher && { publisher: { '@type': 'Organization', name: j.publisher } }),
+  ...((j.issn_print || j.issn_online) && { issn: [j.issn_print, j.issn_online].filter(Boolean) }),
+  ...(j.base_url && { url: j.base_url }),
+  ...(j.language && { inLanguage: j.language }),
+  isAccessibleForFree: Boolean(j.open_access),
+};
+
+function authorLinks(authors: string | null) {
+  const seen = new Set<string>();
+  return (authors || '').split(';').map(n => n.trim()).filter(Boolean).flatMap(n => {
+    const href = authorPath(n);
+    if (href && seen.has(href)) return [];
+    if (href) seen.add(href);
+    return [{ name: n, href }];
+  });
+}
+
+const stats: [string, string][] = [
+  ['ISSN печ.', j.issn_print || '—'],
+  ['ISSN онлайн', j.issn_online || '—'],
+  ['Тип источника', j.source_type || '—'],
+  ['КОКСНВО', j.koksnvo_list ? koksnvoLabel(j.koksnvo_list) : 'не в перечне'],
+  ['Платформа', j.platform || '—'],
+  ['Язык', j.language || '—'],
+  ['Открытый доступ', j.open_access ? 'Да' : 'Нет'],
+  ['Статей собрано', String(j.article_count)],
+];
+---
+<Page title={title} description={description} jsonLd={jsonLd} canonicalPath={pageHref(page)}>
+  {page > 1 && <link slot="head" rel="prev" href={pageHref(page - 1)} />}
+  <div class="journal-page">
+    <div class="profile-card">
+      <div class="profile-discipline">{j.discipline || 'Отрасль не указана'}</div>
+      <h1>{j.name}</h1>
+      <div class="profile-publisher">{j.publisher || 'Издатель не указан'}</div>
+      <div class="stat-grid">
+        {stats.map(([label, value]) => (
+          <div class="stat"><span class="stat-label">{label}</span><span class="stat-value">{value}</span></div>
+        ))}
+      </div>
+      {j.koksnvo_order && <div class="profile-publisher">{j.koksnvo_order}</div>}
+      <div class="links">
+        {j.base_url && <a class="icon-link" href={j.base_url} target="_blank" rel="noopener">Сайт журнала <i data-lucide="external-link" aria-hidden="true"></i></a>}
+        <a class="icon-link" href={`/?journal=${id}`}>Искать в журнале <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </div>
+
+    <h2 class="journal-page-title">Статьи{pages > 1 && ` · страница ${page} из ${pages}`}</h2>
+    <table class="art-table">
+      <thead><tr><th>Название</th><th class="num">Цитируется</th><th class="num">Год</th></tr></thead>
+      <tbody>
+        {articles.map(a => (
+          <tr>
+            <td>
+              {articleHref(a)
+                ? <a class="art-title" href={articleHref(a)} target="_blank" rel="noopener">{a.title}</a>
+                : <span class="art-title">{a.title}</span>}
+              <div class="art-sub">
+                {authorLinks(a.authors).map((x, i) => (
+                  <>{i > 0 && ', '}{x.href ? <a class="author-link" href={x.href}>{x.name}</a> : x.name}</>
+                ))}
+              </div>
+              {(a.volume || a.issue) && <div class="art-sub">{[a.volume && `Т. ${a.volume}`, a.issue && `№ ${a.issue}`].filter(Boolean).join(', ')}</div>}
+            </td>
+            <td class="num">{a.cited_by_count ? <span class="cited">{a.cited_by_count}</span> : '—'}</td>
+            <td class="num">{year(a.publication_date) ?? '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    {pages > 1 && (
+      <nav class="journal-pager" aria-label="Страницы">
+        {page > 1 && <a href={pageHref(page - 1)} rel="prev">← Новее</a>}
+        <span>{page} / {pages}</span>
+        {page < pages && <a href={pageHref(page + 1)} rel="next">Старше →</a>}
+      </nav>
+    )}
+  </div>
+</Page>

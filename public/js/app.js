@@ -3332,7 +3332,7 @@ function renderSecurityPanel(panel) {
       <div class="field wide"><span>Электронная почта</span><div>${escapeHtml(currentUser.email || '')}</div>
         <small>Используется для входа и восстановления доступа. Другим пользователям не видна.</small></div>
       ${accepted ? `<div class="field wide"><span>Условия использования</span><div>${escapeHtml(`Условия использования приняты ${formatDateTime(accepted)}`)}</div>
-        <small><a href="terms.html" target="_blank" rel="noopener">Условия использования</a> · <a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></small></div>` : ''}
+        <small><a href="/terms" target="_blank" rel="noopener">Условия использования</a> · <a href="/privacy" target="_blank" rel="noopener">Политика конфиденциальности</a></small></div>` : ''}
     </div>
     <form novalidate style="margin-top:20px">
       <h3 style="margin:0 0 10px; font-size:15px; color:var(--navy)">Сменить пароль</h3>
@@ -3514,6 +3514,7 @@ function renderJournalProfiles() {
         ${p.harvest_error ? `<div class="profile-publisher" style="margin-top:-6px;">Ошибка харвеста: ${escapeHtml(p.harvest_error)}</div>` : ''}
         <div class="links">
           ${p.oai_endpoint ? `<a class="icon-link" href="${escapeHtml(p.oai_endpoint)}?verb=Identify" target="_blank" rel="noopener">OAI-PMH endpoint <i data-lucide="external-link" aria-hidden="true"></i></a>` : ''}
+          <a class="icon-link" href="/journal/${p.id}">Страница журнала <i data-lucide="arrow-right" aria-hidden="true"></i></a>
           <a href="#" class="show-articles icon-link" data-id="${p.id}">Показать статьи этого журнала <i data-lucide="arrow-right" aria-hidden="true"></i></a>
         </div>
       </div>

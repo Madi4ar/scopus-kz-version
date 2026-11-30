@@ -1,14 +1,22 @@
+---
+export const prerender = true;
+// ?url — отдельный кэшируемый файл; обычный импорт CSS не подключается, если в пути к проекту кириллица.
+import cssHref from '../styles/legal.css?url';
+const canonical = new URL('/privacy', Astro.site).href;
+---
 <!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Политика конфиденциальности — DerekSci</title>
-<link rel="icon" type="image/svg+xml" href="./nis-mark.svg">
-<link rel="stylesheet" href="./css/legal.css">
+<link rel="icon" type="image/svg+xml" href="/nis-mark.svg">
+<meta name="description" content="Политика конфиденциальности DerekSci: какие данные собираются, как используются и как удалить учётную запись.">
+<link rel="canonical" href={canonical}>
+<link rel="stylesheet" href={cssHref}>
 </head>
 <body>
-<header><a href="./">Derek<em>Sci</em></a></header>
+<header><a href="/">Derek<em>Sci</em></a></header>
 <main>
   <div class="lang" role="group" aria-label="Тіл / Язык / Language">
     <button type="button" data-lang="kk">KZ</button>
@@ -76,6 +84,6 @@
     <p>You can delete search history and saved articles in your account. To delete your entire account, email <a href="mailto:dereksci-support@cpm.kz">dereksci-support@cpm.kz</a>.</p>
   </article>
 </main>
-<script src="./js/legal.js"></script>
+<script is:inline src="/js/legal.js"></script>
 </body>
 </html>

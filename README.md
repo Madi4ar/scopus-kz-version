@@ -74,25 +74,51 @@ select * from cron.job where jobname = 'harvest-journals-daily';
 select cron.alter_job((select jobid from cron.job where jobname='harvest-journals-daily'), schedule := '0 */6 * * *');
 ```
 
-## Фронтенд (поиск)
+## Фронтенд (Astro, SSR на Node)
 
-Статическая HTML-страница (опубликована как Claude Artifact), ходит в Supabase напрямую
-через `sb_publishable_...` ключ (публичный, безопасен в клиентском коде) — без своего API.
-Исходник: см. артефакт «Реестр журналов РК».
+Сайт — [Astro](https://astro.build) с адаптером `@astrojs/node` (standalone-сервер).
+Поиск по-прежнему работает в браузере (`public/js/app.js` ходит в Supabase напрямую через
+публичный `sb_publishable_...` ключ). Сервер рендерит страницы для поисковиков:
+профили авторов и журналов, `sitemap.xml`, `robots.txt`.
 
 ```
-web/
-  index.html, landing.html, privacy.html, terms.html — разметка
-  js/app.js        — логика поиска (index.html)
-  js/landing.js    — лендинг
-  js/legal.js      — переключатель языка на privacy/terms
-  css/src/*.css    — исходники стилей на Tailwind CSS v4 (@theme + @apply)
-  css/*.css        — собранные стили (генерируются, руками не править)
+src/
+  pages/
+    index.astro          — приложение поиска (разметка; логика в public/js/app.js)
+    landing.astro, privacy.astro, terms.astro — статические (prerender)
+    author/[slug].astro  — /author/ivanov-i: профиль автора (SSR)
+    journal/[id].astro   — /journal/<uuid>: журнал и его статьи с пагинацией (SSR)
+    sitemap*.xml.ts, robots.txt.ts
+  layouts/Page.astro     — каркас SSR-страниц (meta, canonical, OG, JSON-LD)
+  lib/                   — доступ к Supabase, кэш, порт author_key из SQL
+  styles/*.css           — Tailwind CSS v4 (@theme + @apply)
+public/                  — js/, assets/, иконка — отдаются как есть
+deploy/                  — конфиги pm2 и nginx для VPS
 ```
 
-Стили собираются Tailwind CLI: `npm install`, затем `npm run build` (или `npm run watch`
-при правке `css/src/app.css`). Vercel запускает `npm run build` сам при деплое; собранные
-файлы также лежат в git, чтобы страницы открывались без сборки.
+Адрес автора — его `author_key` из `article_authors` (`"ivanov i"` → `/author/ivanov-i`).
+`src/lib/authorKey.ts` повторяет SQL-функцию `author_key` — менять их нужно вместе.
+Старые ссылки `/?author=Имя` и `*.html` отдают 301 на новые адреса.
+
+Разработка: `npm install`, `npm run dev` → http://localhost:4321.
+Прод: `npm run build`, `npm start` (порт и адрес — переменные `PORT`, `HOST`).
+
+Переменные окружения (все необязательные):
+
+- `SITE_URL` — домен для canonical и sitemap, по умолчанию `https://dereksci.kz`
+- `SUPABASE_URL`, `SUPABASE_KEY` — по умолчанию проект DerekSci и его публичный ключ
+
+### Деплой на VPS
+
+1. Node.js 22+ и pm2 (`npm i -g pm2`) на сервере.
+2. `git clone` в `/var/www/dereksci`, затем `npm ci && npm run build`.
+3. `pm2 start deploy/ecosystem.config.cjs && pm2 save` (+ `pm2 startup` для автозапуска).
+4. nginx: `deploy/nginx.conf` → `/etc/nginx/sites-available/`, затем `nginx -t`, reload,
+   `certbot --nginx -d <домен>`.
+5. Обновление: `git pull && npm ci && npm run build && pm2 reload dereksci`.
+
+`sitemap_author_keys()` (миграция `20261130120000`) ускоряет sitemap авторов; без неё
+ключи собираются постранично из `article_authors` (~1 мин на холодном кэше).
 
 ## Текущий статус пилота (на 2026-10-07)
 

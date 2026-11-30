@@ -1,3 +1,10 @@
+---
+export const prerender = true;
+// ?url — отдельный кэшируемый файл; обычный импорт CSS не подключается, если в пути к проекту кириллица.
+import cssHref from '../styles/landing.css?url';
+const title = 'DerekSci — Қазақстан ғылымы';
+const canonical = new URL('/landing', Astro.site).href;
+---
 <!doctype html>
 <html lang="kk" data-lang="kk">
 <head>
@@ -5,22 +12,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DerekSci — Қазақстан ғылымы</title>
 <meta name="description" content="DerekSci — Қазақстанның ғылыми мақалаларын, авторларын және журналдарын бір тексерілген каталогта біріктіретін ашық тізілім.">
-<link rel="icon" type="image/svg+xml" href="./nis-mark.svg">
+<link rel="icon" type="image/svg+xml" href="/nis-mark.svg">
 <meta name="theme-color" content="#0a0d14">
-<link rel="stylesheet" href="./css/landing.css">
+<link rel="canonical" href={canonical}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DerekSci">
+<meta property="og:title" content={title}>
+<meta property="og:url" content={canonical}>
+<link rel="stylesheet" href={cssHref}>
 </head>
 <body>
 
 <div class="hero-screen">
 <header class="nav">
   <div class="container nav-row">
-    <a class="wordmark" href="index.html" aria-label="DerekSci">
-      <img src="./nis-mark.svg" alt="">
+    <a class="wordmark" href="/" aria-label="DerekSci">
+      <img src="/nis-mark.svg" alt="">
       <span>Derek<span class="accent">Sci</span></span>
     </a>
     <nav class="nav-links" id="navLinks" aria-label="Негізгі навигация">
       <a href="#features"><span lang="kk">Мүмкіндіктер</span><span lang="ru">Возможности</span><span lang="en">Features</span></a>
-      <a href="index.html?view=journals"><span lang="kk">Журналдар</span><span lang="ru">Журналы</span><span lang="en">Journals</span></a>
+      <a href="/?view=journals"><span lang="kk">Журналдар</span><span lang="ru">Журналы</span><span lang="en">Journals</span></a>
       <a href="#trust"><span lang="kk">Платформа туралы</span><span lang="ru">О платформе</span><span lang="en">About</span></a>
       <div class="nav-links-utility" id="navLinksUtility">
         <div class="lang-switch" role="group" aria-label="Тіл / Язык">
@@ -35,7 +47,7 @@
       </div>
     </nav>
     <div class="nav-right">
-      <a class="btn btn-primary btn-sm" href="index.html"><span lang="kk">Ашу</span><span lang="ru">Открыть</span><span lang="en">Open</span></a>
+      <a class="btn btn-primary btn-sm" href="/"><span lang="kk">Ашу</span><span lang="ru">Открыть</span><span lang="en">Open</span></a>
       <button type="button" class="nav-burger" id="navBurger" aria-label="Мәзір" aria-expanded="false" aria-controls="navLinks">
         <span></span><span></span><span></span>
       </button>
@@ -71,7 +83,7 @@
       <p class="hero-search-note">
         <span lang="kk">ORCID iD бойынша да іздеуге болады</span><span lang="ru">Можно искать и по ORCID iD</span><span lang="en">You can also search by ORCID iD</span>
         &nbsp;·&nbsp;
-        <a href="index.html?view=journals"><span lang="kk">Журналдар каталогы</span><span lang="ru">Каталог журналов</span><span lang="en">Journal catalogue</span></a>
+        <a href="/?view=journals"><span lang="kk">Журналдар каталогы</span><span lang="ru">Каталог журналов</span><span lang="en">Journal catalogue</span></a>
       </p>
     </div>
   </div>
@@ -119,7 +131,7 @@
 <section class="section-band">
   <div class="container showcase reveal">
     <div class="showcase-visual" id="searchDemo">
-      <img id="searchDemoImg" src="./assets/landing/search-results.jpg" width="1160" height="565" alt="">
+      <img id="searchDemoImg" src="/assets/landing/search-results.jpg" width="1160" height="565" alt="">
       <button type="button" class="demo-play" id="demoPlayBtn" aria-label="Іздеу қалай жұмыс істейтінін көру">
         <span class="demo-play-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>
@@ -216,7 +228,7 @@
       <span lang="ru">Найдите казахстанскую научную публикацию и проверьте сведения об авторе или журнале.</span>
       <span lang="en">Find a research publication from Kazakhstan and verify its author or journal information.</span>
     </p>
-    <a class="btn btn-primary" href="index.html">
+    <a class="btn btn-primary" href="/">
       <span lang="kk">Іздеуді бастау</span><span lang="ru">Начать поиск</span><span lang="en">Start searching</span>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a>
@@ -228,7 +240,7 @@
   <div class="container footer-grid">
     <div class="footer-brand-col">
       <div class="footer-brand">
-        <img src="./nis-mark.svg" alt="">
+        <img src="/nis-mark.svg" alt="">
         <span>Derek<span class="accent">Sci</span></span>
       </div>
       <p class="footer-tagline">
@@ -240,8 +252,8 @@
     <div class="footer-links">
       <div class="footer-col">
         <h4><span lang="kk">Бөлімдер</span><span lang="ru">Разделы</span><span lang="en">Sections</span></h4>
-        <a href="index.html"><span lang="kk">Іздеу</span><span lang="ru">Поиск</span><span lang="en">Search</span></a>
-        <a href="index.html?view=journals"><span lang="kk">Журналдар каталогы</span><span lang="ru">Каталог журналов</span><span lang="en">Journal catalogue</span></a>
+        <a href="/"><span lang="kk">Іздеу</span><span lang="ru">Поиск</span><span lang="en">Search</span></a>
+        <a href="/?view=journals"><span lang="kk">Журналдар каталогы</span><span lang="ru">Каталог журналов</span><span lang="en">Journal catalogue</span></a>
         <a href="#trust"><span lang="kk">Платформа туралы</span><span lang="ru">О платформе</span><span lang="en">About the platform</span></a>
       </div>
       <div class="footer-col">
@@ -256,7 +268,7 @@
   </div>
 </footer>
 
-<script src="./js/landing.js"></script>
+<script is:inline src="/js/landing.js"></script>
 
 </body>
 </html>
