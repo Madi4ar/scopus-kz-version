@@ -13,7 +13,7 @@ const page = Number(Astro.url.searchParams.get('page') || 1);
 if (!Number.isInteger(page) || page < 1 || page > pages) return new Response('Страница не найдена', { status: 404 });
 const articles = await getJournalArticles(id, page);
 
-Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=86400');
 
 const pageHref = (n: number) => (n === 1 ? `/journal/${id}` : `/journal/${id}?page=${n}`);
 const count = `${j.article_count} ${plural(j.article_count, 'статья', 'статьи', 'статей')}`;

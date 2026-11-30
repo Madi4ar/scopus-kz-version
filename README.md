@@ -108,6 +108,13 @@ deploy/                  — конфиги pm2 и nginx для VPS
 - `SITE_URL` — домен для canonical и sitemap, по умолчанию `https://dereksci.kz`
 - `SUPABASE_URL`, `SUPABASE_KEY` — по умолчанию проект DerekSci и его публичный ключ
 
+### Деплой на Vercel
+
+Пуш в `main` деплоит Vercel. При сборке там есть переменная `VERCEL`, и `astro.config.mjs`
+подключает `@astrojs/vercel` вместо Node-адаптера; домен для canonical и sitemap берётся
+из `VERCEL_PROJECT_PRODUCTION_URL`, если не задан `SITE_URL`. Локально на Windows сборка
+с `VERCEL=1` падает при копировании файлов, если в пути есть кириллица, — на Vercel это не влияет.
+
 ### Деплой на VPS
 
 1. Node.js 22+ и pm2 (`npm i -g pm2`) на сервере.

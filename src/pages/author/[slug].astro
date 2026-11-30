@@ -8,7 +8,7 @@ const key = slugToKey(Astro.params.slug ?? '');
 const p = key ? await getAuthor(key) : null;
 if (!p) return new Response('Автор не найден', { status: 404 });
 
-Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=86400');
 
 const thisY = new Date().getFullYear(), sinceY = thisY - 5;
 const all = p.articles.map(a => a.cited_by_count);

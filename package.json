@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@astrojs/node": "^11.1.14",
+    "@astrojs/vercel": "^11.0.22",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "tailwindcss": "^4.3.5"
