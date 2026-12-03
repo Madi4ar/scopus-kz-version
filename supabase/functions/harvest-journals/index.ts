@@ -1,4 +1,4 @@
-// Харвестер метаданных статей через OAI-PMH для журналов из реестра.
+// Харвестер метаданных статей через OAI-PMH (или Crossref — см. harvestCrossref) для журналов из реестра.
 // Запускается по cron (pg_cron -> net.http_post с service_role ключом) или вручную.
 //
 // Для каждого активного журнала с заполненным oai_endpoint:
@@ -109,6 +109,9 @@ interface Journal {
   id: string;
   name: string;
   oai_endpoint: string | null;
+  crawler_type: string | null;
+  issn_print: string | null;
+  issn_online: string | null;
   last_crawled_at: string | null;
   harvest_resumption_token: string | null;
   oai_browser_user_agent: boolean;
@@ -224,8 +227,119 @@ class OaiError extends Error {
   }
 }
 
+// Журналы без OAI-PMH, но с DOI в Crossref (crawler_type = 'crossref'): сайт на WordPress
+// («Фармация Казахстана») или у внешнего издателя (WKRMJ — Wolters Kluwer). Статьи берутся
+// из Crossref REST API по ISSN журнала, повторно — только обновлённые с last_crawled_at.
+const CROSSREF_ROWS = 200;
+
+function crossrefDate(work: Record<string, unknown>): string | null {
+  for (const key of ["published-print", "published-online", "issued"]) {
+    const parts = ((work[key] as { "date-parts"?: number[][] } | undefined)?.["date-parts"] ?? [])[0];
+    if (parts?.[0]) {
+      const [y, m = 1, d = 1] = parts;
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+  }
+  return null;
+}
+
+function crossrefToArticleRow(journalId: string, work: Record<string, unknown>) {
+  const doi = String(work.DOI ?? "").toLowerCase();
+  if (!doi) return null;
+  const first = (v: unknown) => (Array.isArray(v) ? String(v[0] ?? "") : "").replace(/\s+/g, " ").trim();
+  const authors = toArray(work.author as Record<string, string>[])
+    .map((a) => [a.family, a.given].filter(Boolean).join(", ") || a.name || "")
+    .filter(Boolean)
+    .join("; ");
+  // Аннотация в JATS: заголовки разделов («Background:») оставляем текстом, теги убираем.
+  const abstract = String(work.abstract ?? "")
+    .replace(/<jats:title>\s*A\s*<jats:sc>BSTRACT<\/jats:sc>\s*<\/jats:title>/gi, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const links = toArray(work.link as { URL: string; "content-type"?: string }[]);
+  const row: Record<string, unknown> = {
+    journal_id: journalId,
+    oai_identifier: `crossref:${doi}`,
+    // У «Фармации Казахстана» title — английский перевод, оригинал — в original-title.
+    title: first(work["original-title"]) || first(work.title) || "(без названия)",
+    authors: authors || null,
+    abstract: abstract || null,
+    keywords: toArray(work.subject as string[]).join("; ") || null,
+    doi,
+    publication_date: crossrefDate(work),
+    volume: (work.volume as string) ?? null,
+    issue: (work.issue as string) ?? null,
+    pages: (work.page as string) ?? null,
+    language: (work.language as string) ?? null,
+    article_url: (work.resource as { primary?: { URL?: string } } | undefined)?.primary?.URL ?? `https://doi.org/${doi}`,
+    pdf_url: links.find((l) => l["content-type"] === "application/pdf")?.URL ?? null,
+    section: null,
+    raw_metadata: { source: "crossref", title_en: first(work.title) || null, slim: true },
+    updated_at: new Date().toISOString(),
+  };
+  row.metadata_quality = toMetadataQuality(row);
+  return row;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function harvestCrossref(supabase: any, journal: Journal, deadline: number) {
+  const issn = journal.issn_online || journal.issn_print;
+  if (!issn) return { journal: journal.name, skipped: "no issn" };
+
+  let upserted = 0;
+  let pages = 0;
+  let cursor = "*";
+  const filter = journal.last_crawled_at
+    ? `&filter=from-update-date:${new Date(Date.parse(journal.last_crawled_at) - 86_400_000).toISOString().slice(0, 10)}`
+    : "";
+
+  try {
+    while (true) {
+      // Курсор Crossref живёт ~5 минут, сохранять его между вызовами нет смысла: если не
+      // успели, журнал пройдётся заново в следующий раз (upsert идемпотентен).
+      if (Date.now() > deadline) return { journal: journal.name, pages, upserted, partial: true };
+      pages++;
+      const url = `https://api.crossref.org/journals/${encodeURIComponent(issn)}/works?rows=${CROSSREF_ROWS}&cursor=${encodeURIComponent(cursor)}${filter}`;
+      const res = await fetch(url, {
+        headers: { "User-Agent": USER_AGENT },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`Crossref request failed: ${res.status} ${res.statusText}`);
+      const message = (await res.json()).message as { items: Record<string, unknown>[]; "next-cursor"?: string };
+
+      const rows = message.items
+        .map((w) => crossrefToArticleRow(journal.id, w))
+        .filter((r): r is Record<string, unknown> => r !== null);
+      if (rows.length > 0) {
+        const { error } = await supabase
+          .from("articles")
+          .upsert(rows, { onConflict: "journal_id,oai_identifier" });
+        if (error) throw new Error(`Upsert failed for ${journal.name}: ${error.message}`);
+        upserted += rows.length;
+      }
+      if (message.items.length < CROSSREF_ROWS || !message["next-cursor"]) break;
+      cursor = message["next-cursor"];
+    }
+  } catch (e) {
+    const message = String(e instanceof Error ? e.message : e);
+    await supabase
+      .from("journals")
+      .update({ harvest_error: message, harvest_error_at: new Date().toISOString() })
+      .eq("id", journal.id);
+    return { journal: journal.name, pages, upserted, error: message };
+  }
+
+  await supabase
+    .from("journals")
+    .update({ last_crawled_at: new Date().toISOString(), harvest_error: null, harvest_error_at: null })
+    .eq("id", journal.id);
+  return { journal: journal.name, pages, upserted };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function harvestJournal(supabase: any, journal: Journal, deadline: number) {
+  if (journal.crawler_type === "crossref") return harvestCrossref(supabase, journal, deadline);
   if (!journal.oai_endpoint) return { journal: journal.name, skipped: "no oai_endpoint" };
 
   let upserted = 0;
@@ -328,9 +442,9 @@ export default {
     const supabase = ctx.supabaseAdmin;
     const { data: journals, error } = await supabase
       .from("journals")
-      .select("id,name,oai_endpoint,last_crawled_at,harvest_resumption_token,oai_browser_user_agent,harvest_error_at")
+      .select("id,name,oai_endpoint,crawler_type,issn_print,issn_online,last_crawled_at,harvest_resumption_token,oai_browser_user_agent,harvest_error_at")
       .eq("is_active", true)
-      .not("oai_endpoint", "is", null)
+      .or("oai_endpoint.not.is.null,crawler_type.eq.crossref")
       .or(`harvest_resumption_token.not.is.null,last_crawled_at.is.null,last_crawled_at.lt."${staleBefore}"`)
       .order("last_crawled_at", { ascending: true, nullsFirst: true });
 
