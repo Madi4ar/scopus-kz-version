@@ -318,7 +318,9 @@ async function harvestCrossref(supabase: any, journal: Journal, deadline: number
         if (error) throw new Error(`Upsert failed for ${journal.name}: ${error.message}`);
         upserted += rows.length;
       }
-      if (message.items.length < CROSSREF_ROWS || !message["next-cursor"]) break;
+      // Страница может прийти неполной и не в конце выдачи (так было с «Фармацией
+      // Казахстана»: 120 из 945 на первой странице), поэтому конец — только пустая страница.
+      if (message.items.length === 0 || !message["next-cursor"]) break;
       cursor = message["next-cursor"];
     }
   } catch (e) {
